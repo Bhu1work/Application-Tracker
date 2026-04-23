@@ -21,6 +21,23 @@ def _text_blob(sender: str, subject: str, snippet: str) -> str:
     return f"{sender or ''} {subject or ''} {snippet or ''}".lower()
 
 
+def _indeed_easy_apply_detected(t: str) -> bool:
+    """Indeed Easy Apply receipts often include both Indeed and 'easy apply' but not 'thank you for applying'."""
+    if "indeed" not in t and "indeedapply" not in t:
+        return False
+    return "easy apply" in t or "easyapply" in t
+
+
+def _coerce_indeed_easy_apply_applied(sender: str, subject: str, snippet: str, status: str) -> str:
+    """If the model says pending but this is clearly an Indeed Easy Apply submission, count it as applied."""
+    if status != "pending":
+        return status
+    t = _text_blob(sender, subject, snippet)
+    if not _indeed_easy_apply_detected(t):
+        return status
+    return "applied"
+
+
 def keyword_status(sender: str, subject: str, snippet: str) -> str:
     t = _text_blob(sender, subject, snippet)
     for phrase in REJECTED_PHRASES:
@@ -38,6 +55,8 @@ def keyword_status(sender: str, subject: str, snippet: str) -> str:
     for phrase in INCOMPLETE_PHRASES:
         if phrase in t:
             return "incomplete"
+    if _indeed_easy_apply_detected(t):
+        return "applied"
     if "thank you for applying" in t or "application received" in t or "we received your application" in t:
         return "applied"
     if "application" in t or "your application" in t:
@@ -105,6 +124,7 @@ def parse_email(
 
     if result:
         status = normalize_status(str(result.get("status") or "pending"))
+        status = _coerce_indeed_easy_apply_applied(sender, subject, snippet, status)
         conf = result.get("confidence")
         try:
             conf_f = float(conf) if conf is not None else 0.75

@@ -129,6 +129,12 @@ class AIStatusOut(BaseModel):
     llm_enabled: bool
 
 
+class OllamaModelsOut(BaseModel):
+    reachable: bool
+    models: list[str]
+    detail: Optional[str] = None
+
+
 class ModelSwitchRequest(BaseModel):
     model: str
 
@@ -178,3 +184,50 @@ class SyncLogOut(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class BriefingRow(BaseModel):
+    id: int
+    company_name: Optional[str] = None
+    job_title: Optional[str] = None
+    status: str
+    application_date: Optional[str] = None
+    status_date: Optional[str] = None
+    subtitle: Optional[str] = None
+    source: Optional[str] = None
+    location: Optional[str] = None
+    same_day_rejection: bool = False
+
+
+class BriefingRoleCount(BaseModel):
+    role: str
+    count: int
+
+
+class BriefingStats(BaseModel):
+    total_applications: int
+    confirmed_rejections: int
+    pending_review: int
+    pipeline_active: int
+    offers: int
+    incomplete: int
+    applications_per_day_avg: float
+    applications_per_day_min: int
+    applications_per_day_max: int
+    unique_companies: int
+    span_days: int
+
+
+class BriefingOut(BaseModel):
+    range_label: str
+    date_from: str
+    date_to: str
+    stats: BriefingStats
+    roles: list[BriefingRoleCount]
+    applications_by_day: list[TimelinePoint]
+    rejected: list[BriefingRow]
+    pending: list[BriefingRow]
+    pipeline: list[BriefingRow]
+    incomplete: list[BriefingRow]
+    notable: list[BriefingRow]
+    insight_bullets: list[str]

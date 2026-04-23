@@ -2,20 +2,20 @@ export default function Heatmap({ data }) {
   const points = data || [];
   const max = Math.max(1, ...points.map((p) => p.count));
   return (
-    <div className="overflow-x-auto">
-      <div className="flex min-w-max flex-wrap gap-0.5">
+    <div className="overflow-x-auto pb-2">
+      <div className="flex min-w-max flex-wrap gap-px">
         {points.slice(-120).map((p) => {
           const intensity = p.count / max;
           const bg =
             intensity === 0
-              ? "bg-slate-900"
+              ? "bg-gray-100"
               : intensity < 0.25
-                ? "bg-emerald-900/40"
+                ? "bg-[#c7e9f5]"
                 : intensity < 0.5
-                  ? "bg-emerald-700/60"
+                  ? "bg-[#7fbcdb]"
                   : intensity < 0.75
-                    ? "bg-emerald-600"
-                    : "bg-emerald-400";
+                    ? "bg-[#4e79a7]"
+                    : "bg-[#2c5282]";
           return (
             <div
               key={p.date}
@@ -25,7 +25,9 @@ export default function Heatmap({ data }) {
           );
         })}
       </div>
-      <div className="mt-2 text-xs text-slate-500">Last ~120 days with applications (darker = more)</div>
+      <div className="mt-3 text-[11px] text-gray-500">
+        Last ~120 application days · darker blue = higher volume (Tableau-style sequential)
+      </div>
     </div>
   );
 }

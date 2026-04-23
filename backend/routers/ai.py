@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from database import get_db
 from models import Setting
 from routers.metrics import dashboard_metrics
-from schemas import AIStatusOut, DailyInsightOut, MatchScoreOut, MatchScoreRequest
+from schemas import AIStatusOut, DailyInsightOut, MatchScoreOut, MatchScoreRequest, OllamaModelsOut
 from services import llm_service
 
 router = APIRouter(prefix="/api/ai", tags=["ai"])
@@ -53,6 +53,17 @@ def daily_insight(db: Session = Depends(get_db)):
     return DailyInsightOut(insight=text, generated_at=None)
 
 
+@router.get("/ollama-models", response_model=OllamaModelsOut)
+def ollama_models_list():
+    """Installed model tags from the Ollama daemon (for Settings dropdown)."""
+    data = llm_service.list_ollama_models()
+    return OllamaModelsOut(
+        reachable=data["reachable"],
+        models=data["models"],
+        detail=data.get("detail"),
+    )
+
+
 @router.get("/status", response_model=AIStatusOut)
 def ai_status(db: Session = Depends(get_db)):
     model_row = _setting(db, "ollama_model")
@@ -60,7 +71,7 @@ def ai_status(db: Session = Depends(get_db)):
     le = _setting(db, "llm_enabled")
     llm_raw = le.value if le else os.getenv("LLM_ENABLED", "true")
     llm_on = str(llm_raw).lower() in ("1", "true", "yes")
-    ok, msg = llm_service.check_ollama_status(model=model)
+    ok, msg = llm_service.check_llm_status(model=model)
     return AIStatusOut(ollama_reachable=ok, model=msg, llm_enabled=llm_on)
 
 

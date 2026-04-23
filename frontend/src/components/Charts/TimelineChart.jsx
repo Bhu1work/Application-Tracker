@@ -7,6 +7,7 @@ import {
   CartesianGrid,
   Tooltip,
 } from "recharts";
+import { TABLEAU, chartAxisTick, chartGridStroke, chartTooltipStyle } from "../../styles/tableauTheme.js";
 
 export default function TimelineChart({ data }) {
   const chart = (data || []).slice(-30);
@@ -14,11 +15,11 @@ export default function TimelineChart({ data }) {
     <div className="h-64 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={chart}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-          <XAxis dataKey="date" tick={{ fill: "#94a3b8", fontSize: 10 }} />
-          <YAxis tick={{ fill: "#94a3b8", fontSize: 10 }} allowDecimals={false} />
-          <Tooltip contentStyle={{ background: "#0f172a", border: "1px solid #334155" }} />
-          <Line type="monotone" dataKey="count" stroke="#38bdf8" strokeWidth={2} dot={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke={chartGridStroke} vertical={false} />
+          <XAxis dataKey="date" tick={chartAxisTick} tickLine={false} axisLine={{ stroke: chartGridStroke }} />
+          <YAxis tick={chartAxisTick} tickLine={false} axisLine={{ stroke: chartGridStroke }} allowDecimals={false} />
+          <Tooltip contentStyle={chartTooltipStyle} />
+          <Line type="monotone" dataKey="count" stroke={TABLEAU.blue} strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
         </LineChart>
       </ResponsiveContainer>
     </div>

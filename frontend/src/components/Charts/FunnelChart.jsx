@@ -8,24 +8,24 @@ import {
   ResponsiveContainer,
   Cell,
 } from "recharts";
+import { TABLEAU_SERIES, chartAxisTick, chartGridStroke, chartTooltipStyle } from "../../styles/tableauTheme.js";
 
 export default function FunnelChart({ data }) {
   const rows = data || [];
-  const colors = ["#3b82f6", "#64748b", "#a855f7", "#22c55e", "#eab308"];
   return (
     <div className="h-64 w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart layout="vertical" data={rows} margin={{ left: 24 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-          <XAxis type="number" tick={{ fill: "#94a3b8", fontSize: 10 }} />
-          <YAxis type="category" dataKey="stage" width={90} tick={{ fill: "#94a3b8", fontSize: 10 }} />
+        <BarChart layout="vertical" data={rows} margin={{ left: 8, right: 16 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke={chartGridStroke} horizontal={false} />
+          <XAxis type="number" tick={chartAxisTick} tickLine={false} axisLine={{ stroke: chartGridStroke }} />
+          <YAxis type="category" dataKey="stage" width={88} tick={chartAxisTick} tickLine={false} axisLine={{ stroke: chartGridStroke }} />
           <Tooltip
-            formatter={(value, name, props) => [`${value} (${props.payload.pct}%)`, "count"]}
-            contentStyle={{ background: "#0f172a", border: "1px solid #334155" }}
+            formatter={(value, _n, props) => [`${value} (${props.payload.pct}%)`, "count"]}
+            contentStyle={chartTooltipStyle}
           />
-          <Bar dataKey="count" radius={[0, 4, 4, 0]}>
+          <Bar dataKey="count" radius={[0, 3, 3, 0]}>
             {rows.map((_, i) => (
-              <Cell key={i} fill={colors[i % colors.length]} />
+              <Cell key={i} fill={TABLEAU_SERIES[i % TABLEAU_SERIES.length]} />
             ))}
           </Bar>
         </BarChart>

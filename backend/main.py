@@ -36,18 +36,32 @@ async def lifespan(app: FastAPI):
     finally:
         db.close()
 
-    from services.scheduler_service import shutdown_scheduler, start_scheduler
+    from services.scheduler_service import schedule_background_sync, shutdown_scheduler, start_scheduler
 
     start_scheduler()
+
+    # If Gmail is already linked, run an incremental sync shortly after boot so the pipeline is live
+    # without waiting for the next hourly tick (containers restart, deploys, etc.).
+    db_boot = SessionLocal()
+    try:
+        if db_boot.query(OAuthCredential).first():
+            schedule_background_sync(delay_seconds=15.0, reason="startup")
+    finally:
+        db_boot.close()
+
     yield
     shutdown_scheduler()
 
 
 app = FastAPI(title="Job Application Tracker API", lifespan=lifespan)
 
+# Comma-separated origins, e.g. https://app.example.com,http://localhost:3000 — omit or empty for "*"
+_cors_raw = (os.getenv("APP_CORS_ORIGINS") or "").strip()
+_cors_origins = [o.strip() for o in _cors_raw.split(",") if o.strip()] if _cors_raw else ["*"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

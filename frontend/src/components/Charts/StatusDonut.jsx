@@ -1,6 +1,5 @@
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from "recharts";
-
-const COLORS = ["#3b82f6", "#64748b", "#ef4444", "#a855f7", "#22c55e", "#f59e0b", "#eab308"];
+import { TABLEAU_SERIES, chartTooltipStyle } from "../../styles/tableauTheme.js";
 
 export default function StatusDonut({ data }) {
   const rows = (data || []).map((d) => ({ name: d.status, value: d.count }));
@@ -8,13 +7,13 @@ export default function StatusDonut({ data }) {
     <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
-          <Pie data={rows} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={2}>
+          <Pie data={rows} dataKey="value" nameKey="name" innerRadius={52} outerRadius={82} paddingAngle={1}>
             {rows.map((_, i) => (
-              <Cell key={i} fill={COLORS[i % COLORS.length]} />
+              <Cell key={i} fill={TABLEAU_SERIES[i % TABLEAU_SERIES.length]} stroke="#fff" strokeWidth={1} />
             ))}
           </Pie>
-          <Tooltip contentStyle={{ background: "#0f172a", border: "1px solid #334155" }} />
-          <Legend />
+          <Tooltip contentStyle={chartTooltipStyle} />
+          <Legend wrapperStyle={{ fontSize: "12px" }} />
         </PieChart>
       </ResponsiveContainer>
     </div>

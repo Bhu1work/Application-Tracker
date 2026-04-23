@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import {
   getSettings,
@@ -6,9 +6,15 @@ import {
   triggerSync,
   getSyncStatus,
   getAiStatus,
+  getOllamaModels,
   postAiModel,
   authGoogleUrl,
 } from "../api/client.js";
+import PageShell from "../components/PageShell.jsx";
+import LocalLlmPanel from "../components/LocalLlmPanel.jsx";
+
+const section =
+  "rounded-md border border-gray-200 bg-white p-6 shadow-sm";
 
 export default function Settings() {
   const [s, setS] = useState(null);
@@ -18,14 +24,22 @@ export default function Settings() {
   const [keywords, setKeywords] = useState("");
   const [profile, setProfile] = useState("");
   const [loading, setLoading] = useState(true);
+  const [ollamaTags, setOllamaTags] = useState(null);
+  const [refreshingTags, setRefreshingTags] = useState(false);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [a, b, c] = await Promise.all([getSettings(), getSyncStatus(), getAiStatus()]);
+      const [a, b, c, tags] = await Promise.all([
+        getSettings(),
+        getSyncStatus(),
+        getAiStatus(),
+        getOllamaModels().catch(() => ({ reachable: false, models: [], detail: "Could not reach Ollama" })),
+      ]);
       setS(a);
       setSync(b);
       setAi(c);
+      setOllamaTags(tags);
       setDomains((a.sender_domains || []).join("\n"));
       setKeywords((a.subject_keywords || []).join("\n"));
       setProfile(a.user_profile_summary || "");
@@ -34,13 +48,29 @@ export default function Settings() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  const refreshOllamaTags = useCallback(async () => {
+    setRefreshingTags(true);
+    try {
+      const tags = await getOllamaModels();
+      setOllamaTags(tags);
+    } catch {
+      toast.error("Could not list Ollama models");
+    } finally {
+      setRefreshingTags(false);
+    }
+  }, []);
 
   useEffect(() => {
     load();
-    const id = setInterval(load, 15000);
+  }, [load]);
+
+  useEffect(() => {
+    const intervalMs = sync?.running ? 10_000 : 60_000;
+    const id = setInterval(() => load(), intervalMs);
     return () => clearInterval(id);
-  }, []);
+  }, [sync?.running, load]);
 
   const saveKeywords = async () => {
     try {
@@ -109,39 +139,49 @@ export default function Settings() {
   };
 
   if (loading && !s) {
-    return <div className="p-8 text-slate-500">Loading settings…</div>;
+    return (
+      <div className="min-h-full bg-[#eceff3] px-6 py-12 text-[13px] text-gray-600">
+        Loading settings…
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-8 p-4 md:p-8">
-      <div>
-        <h1 className="text-2xl font-bold text-white">Settings</h1>
-        <p className="text-slate-400">Gmail, sync cadence, Ollama, and export.</p>
-      </div>
-
-      <section className="rounded-xl border border-slate-800 bg-slate-900/40 p-6">
-        <h2 className="text-lg font-semibold text-white">Gmail</h2>
-        <p className="mt-1 text-sm text-slate-400">
-          Connected: {s?.gmail_connected ? <span className="text-emerald-400">{s.gmail_email}</span> : "No"}
+    <PageShell
+      eyebrow="Administration"
+      title="Settings"
+      subtitle="Gmail connection, sync cadence, Ollama, profile for matching, and export."
+    >
+      <section className={section}>
+        <h2 className="text-lg font-semibold text-gray-900">Gmail</h2>
+        <p className="mt-1 text-[13px] text-gray-600">
+          Connected:{" "}
+          {s?.gmail_connected ? (
+            <span className="font-medium text-[#59a14f]">{s.gmail_email}</span>
+          ) : (
+            <span className="text-gray-500">No</span>
+          )}
         </p>
         <a
           href={authGoogleUrl()}
-          className="mt-4 inline-flex rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500"
+          className="mt-4 inline-flex rounded-md bg-[#4e79a7] px-4 py-2 text-[13px] font-semibold text-white shadow-sm hover:bg-[#3d6288]"
         >
           Authenticate Gmail
         </a>
       </section>
 
-      <section className="rounded-xl border border-slate-800 bg-slate-900/40 p-6">
-        <h2 className="text-lg font-semibold text-white">Sync</h2>
+      <section className={section}>
+        <h2 className="text-lg font-semibold text-gray-900">Sync</h2>
         <div className="mt-4 flex flex-wrap gap-2">
           {[1, 2, 6, 24].map((h) => (
             <button
               key={h}
               type="button"
               onClick={() => saveInterval(h)}
-              className={`rounded-lg border px-3 py-1 text-sm ${
-                s?.sync_interval_hours === h ? "border-blue-500 bg-blue-950/40 text-blue-200" : "border-slate-700 text-slate-300"
+              className={`rounded-md border px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                s?.sync_interval_hours === h
+                  ? "border-[#4e79a7] bg-[#4e79a7] text-white shadow-sm"
+                  : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"
               }`}
             >
               {h === 24 ? "Daily" : `${h}h`}
@@ -149,86 +189,96 @@ export default function Settings() {
           ))}
         </div>
         <div className="mt-4 flex flex-wrap gap-3">
-          <button type="button" onClick={manualSync} className="rounded-lg bg-slate-700 px-4 py-2 text-sm text-white">
+          <button
+            type="button"
+            onClick={manualSync}
+            className="rounded-md border border-gray-300 bg-white px-4 py-2 text-[13px] font-medium text-gray-800 shadow-sm hover:bg-gray-50"
+          >
             Sync now
           </button>
-          <button type="button" onClick={fullSync} className="rounded-lg bg-slate-800 px-4 py-2 text-sm text-slate-200">
+          <button
+            type="button"
+            onClick={fullSync}
+            className="rounded-md border border-gray-300 bg-gray-50 px-4 py-2 text-[13px] font-medium text-gray-800 hover:bg-gray-100"
+          >
             Full historical sync
           </button>
         </div>
-        <p className="mt-3 text-sm text-slate-500">
+        <p className="mt-3 text-[13px] text-gray-600">
           Last sync: {s?.last_sync_at ? new Date(s.last_sync_at).toLocaleString() : "—"} · Next:{" "}
           {s?.next_sync_at ? new Date(s.next_sync_at).toLocaleString() : "—"}
         </p>
-        <p className="mt-2 text-sm text-slate-500">Emails scanned (lifetime): {s?.total_emails_scanned ?? 0}</p>
-        {sync?.running ? <p className="mt-2 text-amber-400">{sync.progress_message}</p> : null}
+        <p className="mt-2 text-[13px] text-gray-600">Emails scanned (lifetime): {s?.total_emails_scanned ?? 0}</p>
+        {sync?.running ? <p className="mt-2 text-[13px] font-medium text-amber-700">{sync.progress_message}</p> : null}
       </section>
 
-      <section className="rounded-xl border border-slate-800 bg-slate-900/40 p-6">
-        <h2 className="text-lg font-semibold text-white">Ollama</h2>
-        <p className="mt-2 text-sm text-slate-400">
-          Reachable: {ai?.ollama_reachable ? "yes" : "no"} · Active model: {ai?.model}
+      <section className={section}>
+        <h2 className="text-lg font-semibold text-gray-900">Local LLM (Ollama)</h2>
+        <p className="mt-2 max-w-3xl text-[13px] leading-relaxed text-gray-600">
+          Parsing, daily insight, and the job matcher call this Ollama instance (
+          <code className="rounded bg-gray-100 px-1 py-0.5 font-mono text-[12px]">OLLAMA_BASE_URL</code> in Docker).
+          Choose a model you have actually pulled — the dropdown merges{" "}
+          <span className="font-medium text-gray-800">installed tags</span> with common defaults.
         </p>
-        <label className="mt-4 flex flex-col gap-2 text-sm text-slate-300">
-          Model
-          <select
-            value={s?.ollama_model || "phi3"}
-            onChange={saveModel}
-            className="rounded border border-slate-700 bg-slate-950 px-3 py-2 text-white"
-          >
-            <option value="phi3">phi3 (recommended)</option>
-            <option value="mistral">mistral</option>
-            <option value="llama3.2">llama3.2</option>
-            <option value="llama3.1:8b">llama3.1:8b</option>
-          </select>
-        </label>
-        <button type="button" onClick={toggleLlm} className="mt-4 rounded-lg border border-slate-600 px-4 py-2 text-sm">
-          LLM parsing: {s?.llm_enabled ? "On" : "Off"}
-        </button>
+        <div className="mt-6">
+          <LocalLlmPanel
+            ai={ai}
+            settings={s}
+            ollamaTags={ollamaTags}
+            refreshingTags={refreshingTags}
+            onRefreshTags={refreshOllamaTags}
+            onToggleLlm={toggleLlm}
+            onModelChange={saveModel}
+          />
+        </div>
       </section>
 
-      <section className="rounded-xl border border-slate-800 bg-slate-900/40 p-6">
-        <h2 className="text-lg font-semibold text-white">Matching profile</h2>
-        <p className="mt-1 text-sm text-slate-400">Used by the job matcher page.</p>
+      <section className={section}>
+        <h2 className="text-lg font-semibold text-gray-900">Matching profile</h2>
+        <p className="mt-1 text-[13px] text-gray-600">Used by the job matcher page.</p>
         <textarea
           value={profile}
           onChange={(e) => setProfile(e.target.value)}
           rows={6}
-          className="mt-3 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-white"
+          className="mt-3 w-full rounded-md border border-gray-300 bg-white p-3 text-[13px] text-gray-900 shadow-sm"
           placeholder="Summarize your background, skills, and goals…"
         />
       </section>
 
-      <section className="rounded-xl border border-slate-800 bg-slate-900/40 p-6">
-        <h2 className="text-lg font-semibold text-white">Detection keywords</h2>
-        <p className="mt-1 text-sm text-slate-400">One sender domain or email fragment per line.</p>
+      <section className={section}>
+        <h2 className="text-lg font-semibold text-gray-900">Detection keywords</h2>
+        <p className="mt-1 text-[13px] text-gray-600">One sender domain or email fragment per line.</p>
         <textarea
           value={domains}
           onChange={(e) => setDomains(e.target.value)}
           rows={6}
-          className="mt-3 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 font-mono text-xs text-white"
+          className="mt-3 w-full rounded-md border border-gray-300 bg-gray-50 p-3 font-mono text-[12px] text-gray-900 shadow-inner"
         />
-        <p className="mt-4 text-sm text-slate-400">Subject keywords (one per line)</p>
+        <p className="mt-4 text-[13px] text-gray-600">Subject keywords (one per line)</p>
         <textarea
           value={keywords}
           onChange={(e) => setKeywords(e.target.value)}
           rows={6}
-          className="mt-3 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 font-mono text-xs text-white"
+          className="mt-3 w-full rounded-md border border-gray-300 bg-gray-50 p-3 font-mono text-[12px] text-gray-900 shadow-inner"
         />
-        <button type="button" onClick={saveKeywords} className="mt-4 rounded-lg bg-blue-700 px-4 py-2 text-sm text-white">
+        <button
+          type="button"
+          onClick={saveKeywords}
+          className="mt-4 rounded-md bg-[#4e79a7] px-4 py-2 text-[13px] font-semibold text-white shadow-sm hover:bg-[#3d6288]"
+        >
           Save lists & profile
         </button>
       </section>
 
-      <section className="rounded-xl border border-slate-800 bg-slate-900/40 p-6">
-        <h2 className="text-lg font-semibold text-white">Export</h2>
+      <section className={section}>
+        <h2 className="text-lg font-semibold text-gray-900">Export</h2>
         <a
           href="/api/settings/export.csv"
-          className="mt-3 inline-flex rounded-lg border border-slate-600 px-4 py-2 text-sm text-slate-200 hover:bg-slate-800"
+          className="mt-3 inline-flex rounded-md border border-gray-300 bg-white px-4 py-2 text-[13px] font-medium text-gray-800 shadow-sm hover:bg-gray-50"
         >
           Download CSV
         </a>
       </section>
-    </div>
+    </PageShell>
   );
 }

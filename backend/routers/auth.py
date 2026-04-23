@@ -90,6 +90,10 @@ def oauth_callback(code: str, state: str, db: Session = Depends(get_db)):
     except Exception as e:
         logger.warning("Could not fetch profile email: %s", e)
 
+    from services.scheduler_service import schedule_background_sync
+
+    schedule_background_sync(delay_seconds=4.0, reason="post-oauth")
+
     base = os.getenv("APP_BASE_URL", "http://localhost:3000")
     return RedirectResponse(f"{base}/#/settings?connected=1")
 

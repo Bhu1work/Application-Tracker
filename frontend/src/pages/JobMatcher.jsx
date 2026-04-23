@@ -1,6 +1,8 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { postMatchScore } from "../api/client.js";
+import PageShell from "../components/PageShell.jsx";
+import VizPanel from "../components/VizPanel.jsx";
 
 export default function JobMatcher() {
   const [text, setText] = useState("");
@@ -24,53 +26,59 @@ export default function JobMatcher() {
   };
 
   return (
-    <div className="space-y-6 p-4 md:p-8">
-      <div>
-        <h1 className="text-2xl font-bold text-white">Job match scorer</h1>
-        <p className="text-slate-400">
-          Uses your profile from Settings and Ollama for a private 1–10 score with strengths and gaps.
-        </p>
-      </div>
-      <textarea
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        rows={14}
-        placeholder="Paste job description…"
-        className="w-full rounded-xl border border-slate-700 bg-slate-950 p-4 font-mono text-sm text-slate-100"
-      />
-      <button
-        type="button"
-        disabled={loading}
-        onClick={run}
-        className="rounded-lg bg-emerald-700 px-6 py-2 font-medium text-white hover:bg-emerald-600 disabled:opacity-50"
-      >
-        {loading ? "Scoring…" : "Score match"}
-      </button>
+    <PageShell
+      eyebrow="Matcher"
+      title="Job match scorer"
+      subtitle="Uses your profile from Settings and Ollama for a private 1–10 score with strengths and gaps."
+    >
+      <VizPanel title="Job description" subtitle="Paste the full posting text.">
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          rows={14}
+          placeholder="Paste job description…"
+          className="w-full border-0 bg-white px-4 py-3 font-mono text-[13px] leading-relaxed text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#4e79a7]/30"
+        />
+        <div className="border-t border-gray-100 px-4 py-3">
+          <button
+            type="button"
+            disabled={loading}
+            onClick={run}
+            className="rounded-md bg-[#4e79a7] px-5 py-2 text-[13px] font-semibold text-white shadow-sm hover:bg-[#3d6288] disabled:opacity-50"
+          >
+            {loading ? "Scoring…" : "Score match"}
+          </button>
+        </div>
+      </VizPanel>
 
       {result ? (
-        <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-6">
-          <div className="text-4xl font-bold text-white">{result.score}</div>
-          <div className="text-sm text-slate-400">out of 10 · {result.recommendation}</div>
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <div>
-              <h3 className="font-semibold text-emerald-300">Strengths</h3>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-300">
-                {(result.strengths || []).map((s, i) => (
-                  <li key={i}>{s}</li>
-                ))}
-              </ul>
+        <VizPanel title="Result" subtitle={`${result.recommendation ?? "Recommendation"}`}>
+          <div className="px-4 py-5">
+            <div className="flex flex-wrap items-end gap-3 border-b border-gray-100 pb-4">
+              <div className="text-5xl font-semibold tabular-nums text-gray-900">{result.score}</div>
+              <div className="pb-1 text-[13px] text-gray-500">out of 10</div>
             </div>
-            <div>
-              <h3 className="font-semibold text-amber-300">Gaps</h3>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-300">
-                {(result.gaps || []).map((s, i) => (
-                  <li key={i}>{s}</li>
-                ))}
-              </ul>
+            <div className="mt-5 grid gap-6 md:grid-cols-2">
+              <div>
+                <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[#59a14f]">Strengths</h3>
+                <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[13px] leading-relaxed text-gray-700">
+                  {(result.strengths || []).map((item, i) => (
+                    <li key={i}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[#edc948]">Gaps</h3>
+                <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[13px] leading-relaxed text-gray-700">
+                  {(result.gaps || []).map((item, i) => (
+                    <li key={i}>{item}</li>
+                  ))}
+                </ul>
+              </div>
             </div>
           </div>
-        </div>
+        </VizPanel>
       ) : null}
-    </div>
+    </PageShell>
   );
 }

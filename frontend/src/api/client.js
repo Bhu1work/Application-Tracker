@@ -5,6 +5,33 @@ const api = axios.create({
   timeout: 120000,
 });
 
+function delay(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+/** KPI endpoint must stay fast and independent of LLM; retry transient nginx/backend blips. */
+export async function getBriefing(dateFrom, dateTo) {
+  const params = {};
+  if (dateFrom) params.date_from = dateFrom;
+  if (dateTo) params.date_to = dateTo;
+  const { data } = await api.get("/metrics/briefing", { params });
+  return data;
+}
+
+export async function getMetricsReliable(retries = 4) {
+  let lastErr;
+  for (let i = 0; i < retries; i++) {
+    try {
+      const { data } = await api.get("/metrics", { timeout: 25000 });
+      return data;
+    } catch (e) {
+      lastErr = e;
+      if (i < retries - 1) await delay(300 * 2 ** i);
+    }
+  }
+  throw lastErr;
+}
+
 export async function getMetrics() {
   const { data } = await api.get("/metrics");
   return data;
@@ -102,6 +129,12 @@ export async function getDailyInsight() {
 
 export async function getAiStatus() {
   const { data } = await api.get("/ai/status");
+  return data;
+}
+
+/** Tags pulled in Ollama (`ollama list`) — drives Settings model dropdown. */
+export async function getOllamaModels() {
+  const { data } = await api.get("/ai/ollama-models");
   return data;
 }
 

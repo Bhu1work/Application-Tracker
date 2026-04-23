@@ -9,7 +9,12 @@ ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <HashRouter>
       <App />
-      <Toaster position="bottom-right" toastOptions={{ className: "bg-slate-900 text-slate-100 border border-slate-700" }} />
+      <Toaster
+        position="bottom-right"
+        toastOptions={{
+          className: "bg-white text-gray-800 border border-gray-200 shadow-lg text-[13px]",
+        }}
+      />
     </HashRouter>
   </React.StrictMode>
 );
